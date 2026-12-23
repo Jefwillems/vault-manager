@@ -150,6 +150,8 @@ docker build -t vault-manager .
 
 Pushes to `main` and manual triggers build a multi-tag Docker image and push it to GHCR (`ghcr.io/jefwillems/vault-manager`). The workflow uses Docker Buildx and attaches the image digest to the workflow summary.
 
+The first build on `main` publishes image version `0.1.0`. Subsequent releases use conventional commits since the last version tag: `fix` and `perf` produce patch releases, `feat` produces a minor release, and breaking changes produce a major release. Other commits do not create a versioned release. Renovate dependency updates use `fix(deps)` so they produce patch releases. Each release publishes an image tagged with the full version and creates a matching Git tag, such as `v0.1.0`. The existing `latest` and commit SHA image tags remain available.
+
 ## Vault conventions
 
 vault-manager expects the vault to follow a self-describing layout:
