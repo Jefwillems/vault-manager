@@ -16,7 +16,7 @@ import (
 	"strings"
 	"sync"
 
-	copilot "github.com/github/copilot-sdk/go"
+	copilot "github.com/microsoft/copilot-sdk/go/v2"
 
 	"vault-manager/internal/config"
 )
@@ -45,11 +45,7 @@ If there are no unprocessed braindumps, do nothing and stop.`
 // completed its turn without a fatal session error, or an error describing the
 // first fatal condition encountered.
 func Run(ctx context.Context, log *slog.Logger, cfg *config.Config) error {
-	client := copilot.NewClient(&copilot.ClientOptions{
-		WorkingDirectory: cfg.VaultPath,
-		GitHubToken:      cfg.GitHubToken,
-		LogLevel:         runtimeLogLevel(cfg.LogLevel),
-	})
+	client := copilot.NewClient(clientOptions(cfg))
 
 	if err := client.Start(ctx); err != nil {
 		return fmt.Errorf("start copilot runtime: %w", err)
@@ -67,7 +63,7 @@ func Run(ctx context.Context, log *slog.Logger, cfg *config.Config) error {
 		log.Warn("model does not support reasoning effort; retrying without it",
 			"model", cfg.Model, "reasoningEffort", cfg.ReasoningEffort)
 		sc := sessionConfig(cfg, log)
-		sc.ReasoningEffort = ""
+		sc.Inference.ReasoningEffort = ""
 		session, err = client.CreateSession(ctx, sc)
 	}
 	if err != nil {
@@ -124,15 +120,24 @@ func Run(ctx context.Context, log *slog.Logger, cfg *config.Config) error {
 	return runErr
 }
 
-// sessionConfig builds the SessionConfig for a run. ReasoningEffort is left
+func clientOptions(cfg *config.Config) *copilot.ClientOptions {
+	return &copilot.ClientOptions{
+		Mode:          copilot.ModeCodingAgent,
+		Runtime:       copilot.SpawnedStdioConnection{WorkingDirectory: cfg.VaultPath},
+		GitHub:        copilot.ClientGitHubOptions{Token: cfg.GitHubToken},
+		Observability: copilot.ClientObservabilityOptions{LogLevel: runtimeLogLevel(cfg.LogLevel)},
+	}
+}
+
+// sessionConfig builds the session options for a run. ReasoningEffort is left
 // empty (omitted) unless explicitly configured, since some models reject it.
-func sessionConfig(cfg *config.Config, log *slog.Logger) *copilot.SessionConfig {
-	return &copilot.SessionConfig{
-		Model:               cfg.Model,
-		ReasoningEffort:     cfg.ReasoningEffort,
-		WorkingDirectory:    cfg.VaultPath,
-		OnPermissionRequest: newPermissionPolicy(log),
-		SystemMessage:       &copilot.SystemMessageConfig{Content: systemPrompt},
+func sessionConfig(cfg *config.Config, log *slog.Logger) *copilot.CreateSessionOptions {
+	return &copilot.CreateSessionOptions{
+		Model:            cfg.Model,
+		Inference:        copilot.SessionInferenceOptions{ReasoningEffort: cfg.ReasoningEffort},
+		WorkingDirectory: cfg.VaultPath,
+		Permissions:      copilot.SessionPermissionOptions{OnRequest: newPermissionPolicy(log)},
+		SystemMessage:    &copilot.SystemMessageConfig{Content: systemPrompt},
 	}
 }
 
