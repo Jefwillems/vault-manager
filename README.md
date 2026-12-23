@@ -1,6 +1,6 @@
 # vault-manager
 
-A nightly job that uses the [GitHub Copilot SDK](https://github.com/github/copilot-sdk) to automatically organize free-form "braindump" notes into a structured [Obsidian](https://obsidian.md) knowledge base.
+A nightly job that uses the [GitHub Copilot SDK](https://github.com/microsoft/copilot-sdk) to automatically organize free-form "braindump" notes into a structured [Obsidian](https://obsidian.md) knowledge base.
 
 ## How it works
 
@@ -132,7 +132,7 @@ You need a Pushgateway reachable at `PUSHGATEWAY_URL` (e.g. the `prometheus-push
 
 ## Building from source
 
-The binary embeds the Copilot CLI via the SDK bundler — no separate `copilot` binary is needed at runtime.
+The binary embeds the Copilot runtime via the SDK bundler — no separate `copilot` binary is needed at runtime. Bundling requires network access to GitHub releases.
 
 ```bash
 # Embed the CLI for the current platform and build

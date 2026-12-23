@@ -17,7 +17,7 @@ COPY . .
 # Embed the Copilot CLI for the target platform. The bundler writes a
 # `package main` Go file plus a compressed CLI bundle into cmd/vault-manager/,
 # which are then compiled into the binary (no `copilot` needed in PATH at
-# runtime). This step requires network access to the npm registry.
+# runtime). This step requires network access to GitHub releases.
 RUN go tool bundler --platform linux/amd64 --output cmd/vault-manager
 
 # Static build so the image can be minimal.
@@ -26,9 +26,8 @@ RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
     -o /out/vault-manager ./cmd/vault-manager
 
 # ---- runtime stage -----------------------------------------------------------
-# The embedded Copilot CLI is a Node single-executable that is extracted and run
-# as a child process at runtime; it needs glibc + libstdc++/libgcc, which the
-# distroless "cc" image provides (along with ca-certificates for TLS).
+# The embedded Copilot runtime runs as a child process and needs glibc +
+# libstdc++/libgcc, which the distroless "cc" image provides (with TLS certs).
 FROM gcr.io/distroless/cc-debian12:nonroot
 
 COPY --from=build /out/vault-manager /usr/local/bin/vault-manager
