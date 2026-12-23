@@ -2,6 +2,7 @@
 
 A nightly job that uses the [GitHub Copilot SDK](https://github.com/microsoft/copilot-sdk) to automatically organize free-form "braindump" notes into a structured [Obsidian](https://obsidian.md) knowledge base.
 
+
 ## How it works
 
 Throughout the day you drop raw, unstructured notes (braindumps) into a designated inbox folder inside your vault. At night, vault-manager:
